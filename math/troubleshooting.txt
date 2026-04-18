@@ -121,14 +121,46 @@ Fix:
   - This app only allows localhost / 127.0.0.1 for the Ollama URL (by design).
 
 --------------------------------------------------------------------------------
-6. GIT AND LOCK FILES
+6. PHOTOS / SCREENSHOTS (VISION MODELS)
+--------------------------------------------------------------------------------
+
+The chat can send image attachments to Ollama so the model can read a problem
+from a photo or screenshot. This requires BOTH of the following.
+
+A) Use a vision-capable model in Settings
+  - Default text models (e.g. llama3.2 without "-vision") do NOT see images.
+    They may reply as if no picture was sent ("paste the image", etc.).
+  - Pull and select a vision model, for example:
+      ollama pull llava
+      ollama pull llama3.2-vision
+    Then in the app: Settings > Model name = exactly the name from "ollama list"
+    (e.g. llava, llama3.2-vision).
+  - Ollama API reference for images:
+    https://docs.ollama.com/capabilities/vision
+
+B) Actually attach the image in the app
+  - Click "Attach image" and choose file(s), OR copy a screenshot and paste
+    into the chat text box (Ctrl+V). You should see small thumbnails above Send.
+  - Typing "I have a picture" without attaching does not send image data.
+
+Limits (enforced by the app)
+  - Up to 4 images per message; each decoded image at most about 4 MiB.
+  - Supported types: image/* (e.g. PNG, JPEG) as reported by the browser/file.
+
+If LaTeX looks wrong in the reply
+  - The model should wrap display math in $$...$$. The app also normalizes some
+    bare \begin{align*} blocks for KaTeX; prefer \begin{aligned} inside $$ when
+    prompting or in model output.
+
+--------------------------------------------------------------------------------
+7. GIT AND LOCK FILES
 --------------------------------------------------------------------------------
 
 The repo includes package-lock.json and src-tauri/Cargo.lock when committed.
 After npm install / first tauri dev, local builds may update lockfiles; that is normal.
 
 --------------------------------------------------------------------------------
-7. QUICK COMMAND REFERENCE (WINDOWS, FROM PROJECT ROOT)
+8. QUICK COMMAND REFERENCE (WINDOWS, FROM PROJECT ROOT)
 --------------------------------------------------------------------------------
 
   npm.cmd install
