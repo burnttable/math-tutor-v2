@@ -1,0 +1,33 @@
+---
+description: After every code change, commit only meaningful source; never commit artifacts, temps, or generated output. No exceptions when the workspace is a Git repo.
+alwaysApply: true
+---
+
+# Mandatory Git commit after modifications
+
+When this workspace is a **Git repository**, you **must** finish any turn where you modified tracked project files by creating a **Git commit** for those changes. **There are no exceptions** to this requirement for completed edits (skip only if the directory is not a Git repo and the user has not asked you to initialize one).
+
+## When to commit
+
+- Commit **after each logical batch of edits** you make to hand-authored project code (source, config, tests, docs the user cares to version).
+- If you touch multiple files for one fix or feature, one commit covering that batch is acceptable; do **not** end the task with uncommitted meaningful changes.
+
+## What must never be committed
+
+Do **not** stage or commit:
+
+- Build or compiler output (e.g. `dist/`, `build/`, `out/`, `target/`, `*.o`, `*.pyc`, `__pycache__/`)
+- Dependencies or vendor trees (e.g. `node_modules/`, `.venv/`, `venv/`)
+- IDE/OS junk (e.g. `.DS_Store`, `Thumbs.db`, swap files)
+- Logs, caches, coverage reports, `.tmp`, scratch files, or any **generated** or **intermediate** artifact
+- Secrets (keys, `.env` with secrets, credentials)
+
+If such files would be picked up by `git add -A`, use **explicit paths** or a **careful `git add`** so only meaningful paths are included.
+
+## How to commit
+
+1. `git status` — verify what changed.
+2. Stage **only** intentional, meaningful paths (`git add <paths>`).
+3. `git commit -m "<clear message>"` — imperative mood, describes the change.
+
+If there is nothing meaningful to commit (e.g. you only reverted accidental edits), state that explicitly; otherwise **always** commit before considering the modification work done.

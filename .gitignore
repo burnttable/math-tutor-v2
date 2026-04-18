@@ -1,0 +1,21 @@
+# Frontend / Node (repo root = proj/, app in math/)
+math/node_modules/
+math/dist/
+
+# Rust / Tauri build output
+math/src-tauri/target/
+math/src-tauri/gen/
+
+# Local env and secrets
+.env
+.env.*
+math/.env
+math/.env.*
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Local tooling (if created under math/)
+math/.tools/

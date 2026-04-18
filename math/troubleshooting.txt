@@ -1,0 +1,143 @@
+================================================================================
+MATH TUTOR PROJECT - TROUBLESHOOTING & SETUP NOTES
+================================================================================
+Use this file when setting up the project on a new PC or after downloading
+from Google Drive. Keep it with the project when you zip or upload the folder.
+
+--------------------------------------------------------------------------------
+1. EXPORTING THE PROJECT TO GOOGLE DRIVE (AND DOWNLOADING ELSEWHERE)
+--------------------------------------------------------------------------------
+
+What you are copying
+  - The project is the folder "math" (source code, docs, src-tauri, etc.).
+  - The Cursor "agent" is not a single file inside this folder: conversations
+    live in Cursor's app data, not in the repo. To keep AI guidance with the
+    project, copy any rules you added under .cursor/rules yourself if you use
+    them (optional). This repo's .gitignore ignores .cursor by default.
+
+What to EXCLUDE before upload (saves space and avoids sync issues)
+  - node_modules/     (re-run npm install on the other PC)
+  - src-tauri/target/ (Rust build output; re-run cargo build / tauri dev)
+  - dist/             (Vite build output)
+  - .tools/           (if present; leftover MinGW experiment; not required)
+
+Ways to upload to Google Drive
+  A) Zip the project folder, then upload the .zip to Drive:
+     - Right-click the "math" folder > Send to > Compressed (zipped) folder
+     - Or in PowerShell from the parent of "math":
+         Compress-Archive -Path .\math\* -DestinationPath .\math-backup.zip
+     - Remove large folders first, or zip excluding them manually.
+  B) Install Google Drive for desktop, then copy the "math" folder into your
+     Drive sync folder (again, delete or exclude node_modules and target first).
+
+On the other computer after download
+  1. Unzip or copy the folder anywhere (e.g. C:\Users\You\Projects\math).
+  2. Install prerequisites below (Node, Rust, VS Build Tools, WebView2, Ollama).
+  3. Open a terminal in the project folder and run:
+       npm.cmd install
+       npm.cmd run tauri dev
+  4. First Rust build can take several minutes.
+
+--------------------------------------------------------------------------------
+2. NODE.JS AND NPM
+--------------------------------------------------------------------------------
+
+Symptom: 'npm' is not recognized as an internal or external command
+Fix:
+  - Install Node.js LTS from https://nodejs.org/ (use the Windows installer).
+  - During setup, leave "Add to PATH" enabled.
+  - Close ALL terminal windows and Cursor, then reopen so PATH updates.
+  - Verify:
+      node -v
+      npm -v
+
+Symptom (PowerShell): npm.ps1 cannot be loaded because running scripts is disabled
+Cause: ExecutionPolicy blocks the npm PowerShell shim.
+Fix (pick one):
+  - Use the cmd shim instead:
+      npm.cmd install
+      npm.cmd run tauri dev
+  - Or allow scripts for your user only (then plain npm works):
+      Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+      (Answer Y, restart the terminal.)
+
+--------------------------------------------------------------------------------
+3. RUST AND CARGO
+--------------------------------------------------------------------------------
+
+Symptom: cargo metadata / cargo: program not found
+Fix:
+  - Install Rust from https://rustup.rs/ (default stable, MSVC host on Windows).
+  - Restart the terminal.
+  - Verify:
+      rustc --version
+      cargo --version
+
+Symptom: linker `link.exe` not found (MSVC)
+Cause: Tauri builds native Windows code; Rust's MSVC target needs Microsoft's linker.
+Fix (required on Windows for this project):
+  1. Install "Build Tools for Visual Studio":
+     https://visualstudio.microsoft.com/visual-cpp-build-tools/
+  2. In the installer, select workload:
+     "Desktop development with C++"
+     (includes MSVC, Windows SDK, and link.exe)
+  3. Restart the computer if the installer suggests it; at minimum restart Cursor.
+  4. Open a NEW terminal and run:
+       npm.cmd run tauri dev
+
+Optional check (after install):
+  - Open "x64 Native Tools Command Prompt for VS 2022" from the Start menu.
+  - Run:  where link
+  - You should see a path ending in ...\link.exe
+
+Note: We tried using MinGW + Rust GNU target to avoid Visual Studio; the linker
+then failed with "export ordinal too large" for this Tauri app. Use MSVC + Build
+Tools as above.
+
+--------------------------------------------------------------------------------
+4. TAURI / WEBVIEW
+--------------------------------------------------------------------------------
+
+Symptom: WebView2 errors at runtime
+Fix:
+  - Install WebView2 Runtime if Windows prompts or the app fails to show UI:
+    https://developer.microsoft.com/en-us/microsoft-edge/webview2/
+
+Symptom: winget install ... disabled by Group Policy
+Fix:
+  - Use direct downloads (Node.js MSI, rustup, Visual Studio Build Tools) from
+    vendor websites instead of winget.
+
+--------------------------------------------------------------------------------
+5. OLLAMA (LOCAL MODEL)
+--------------------------------------------------------------------------------
+
+Symptom: chat errors or "could not reach Ollama"
+Fix:
+  - Install Ollama from https://ollama.com/ and keep it running (tray icon).
+  - Pull a model:  ollama pull llama3.2   (or another name you prefer)
+  - In the app: Settings > Base URL = http://127.0.0.1:11434 (default)
+  - Model name must match exactly what "ollama list" shows.
+  - This app only allows localhost / 127.0.0.1 for the Ollama URL (by design).
+
+--------------------------------------------------------------------------------
+6. GIT AND LOCK FILES
+--------------------------------------------------------------------------------
+
+The repo includes package-lock.json and src-tauri/Cargo.lock when committed.
+After npm install / first tauri dev, local builds may update lockfiles; that is normal.
+
+--------------------------------------------------------------------------------
+7. QUICK COMMAND REFERENCE (WINDOWS, FROM PROJECT ROOT)
+--------------------------------------------------------------------------------
+
+  npm.cmd install
+  npm.cmd run tauri dev          Full desktop app
+  npm.cmd run dev                Vite only (browser at http://localhost:1420;
+                                 Tauri APIs will not work here)
+  npm.cmd test                   Frontend unit tests
+  cd src-tauri && cargo test     Rust unit tests
+
+================================================================================
+END OF TROUBLESHOOTING
+================================================================================

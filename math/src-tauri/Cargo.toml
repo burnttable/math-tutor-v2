@@ -1,0 +1,31 @@
+[package]
+name = "math-tutor"
+version = "0.1.0"
+description = "Personal calculus tutor (local Ollama)"
+authors = ["you"]
+edition = "2021"
+
+[lib]
+name = "math_tutor_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net"] }
+futures-util = "0.3"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"
+axum = "0.8"

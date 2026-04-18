@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "courses": [
+    {
+      "id": "calc1",
+      "title": "Calculus 1",
+      "topics": [
+        {
+          "id": "calc1-limits",
+          "title": "Limits and continuity",
+          "lessons": [
+            {
+              "id": "limit-laws",
+              "title": "Limit laws and direct substitution",
+              "objective": "Evaluate limits using algebraic laws and continuity.",
+              "suggested_prompts": [
+                "Walk through limit laws with an example where direct substitution works."
+              ]
+            },
+            {
+              "id": "eps-delta",
+              "title": "Epsilon-delta definition",
+              "objective": "Connect informal limits to the epsilon-delta definition.",
+              "suggested_prompts": [
+                "Explain the epsilon-delta definition of a limit with a concrete numerical example."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "calc1-derivatives",
+          "title": "Derivatives",
+          "lessons": [
+            {
+              "id": "derivative-definition",
+              "title": "Derivative as a limit",
+              "objective": "Use the limit definition to find derivatives.",
+              "suggested_prompts": [
+                "Use the limit definition to find the derivative of x^2 at a point."
+              ]
+            },
+            {
+              "id": "chain-rule",
+              "title": "Chain rule",
+              "objective": "Differentiate compositions using the chain rule.",
+              "suggested_prompts": [
+                "Differentiate sin(x^2 + 1) and explain each layer of the chain rule."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "calc2",
+      "title": "Calculus 2",
+      "topics": [
+        {
+          "id": "calc2-integration",
+          "title": "Integration techniques",
+          "lessons": [
+            {
+              "id": "u-sub",
+              "title": "Substitution",
+              "objective": "Recognize patterns for u-substitution in integrals.",
+              "suggested_prompts": [
+                "How do I choose u in ∫ x e^{x^2} dx? Show the full substitution."
+              ]
+            },
+            {
+              "id": "parts",
+              "title": "Integration by parts",
+              "objective": "Apply ∫ u dv = uv − ∫ v du strategically.",
+              "suggested_prompts": [
+                "Evaluate ∫ x ln x dx using integration by parts and explain LIATE."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "calc2-series",
+          "title": "Sequences and series",
+          "lessons": [
+            {
+              "id": "series-tests",
+              "title": "Convergence tests",
+              "objective": "Choose and apply comparison, ratio, and root tests.",
+              "suggested_prompts": [
+                "For ∑ n^2 / 2^n, which test is cleanest and why?"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "calc3",
+      "title": "Calculus 3",
+      "topics": [
+        {
+          "id": "calc3-vectors",
+          "title": "Vectors and surfaces",
+          "lessons": [
+            {
+              "id": "dot-cross",
+              "title": "Dot and cross products",
+              "objective": "Use dot and cross products in geometry and torque problems.",
+              "suggested_prompts": [
+                "When is a · b = 0 geometrically, and how does that relate to projections?"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "calc3-partial",
+          "title": "Partial derivatives",
+          "lessons": [
+            {
+              "id": "gradient",
+              "title": "Gradient and directional derivative",
+              "objective": "Interpret the gradient as the direction of steepest ascent.",
+              "suggested_prompts": [
+                "For f(x,y)=x^2 + y^2, find the directional derivative at (1,1) in direction (1,1)."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "calc3-multint",
+          "title": "Multiple integrals",
+          "lessons": [
+            {
+              "id": "polar-jacobian",
+              "title": "Polar and Jacobian change of variables",
+              "objective": "Set up double integrals with correct area element.",
+              "suggested_prompts": [
+                "Set up ∫∫ e^{x^2+y^2} dA over the unit disk using polar coordinates."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
