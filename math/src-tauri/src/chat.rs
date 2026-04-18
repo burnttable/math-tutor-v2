@@ -10,7 +10,22 @@ pub fn build_ollama_messages(
     topic_context: Option<&str>,
     history: &[MessageDto],
 ) -> Vec<Value> {
+    let has_any_images = history.iter().any(|m| {
+        m.role == "user"
+            && m
+                .images
+                .as_ref()
+                .is_some_and(|imgs| !imgs.is_empty())
+    });
     let mut system = prompt::SYSTEM_PROMPT.to_string();
+    if has_any_images {
+        system.push_str(
+            "\n\n[Multimodal — required]\n\
+Some user turns include image(s) in the API `images` field (base64). If your model supports vision, you MUST read those images and work from what is visible.\n\
+Do not say no image was attached, and do not ask the user to paste or describe the image, unless the images are clearly missing or unreadable.\n\
+If you truly cannot access images (text-only model), say briefly that the user should switch to a vision-capable model in Settings (e.g. llava, llama3.2-vision) and pull it with ollama.",
+        );
+    }
     if let Some(ctx) = topic_context {
         system.push_str("\n\n");
         system.push_str(ctx);
@@ -23,7 +38,36 @@ pub fn build_ollama_messages(
         if m.role != "user" && m.role != "assistant" {
             continue;
         }
-        out.push(json!({"role": m.role, "content": m.content}));
+        let imgs: Vec<&str> = m
+            .images
+            .as_ref()
+            .map(|vec| vec.iter().map(|a| a.data.as_str()).collect::<Vec<_>>())
+            .unwrap_or_default();
+        let content_for_api = if imgs.is_empty() {
+            m.content.clone()
+        } else {
+            let n = imgs.len();
+            let hint = format!(
+                "\n\n[The app attached {n} image(s) with this message via the chat API. Read them and solve what you see.]"
+            );
+            let base = m.content.trim();
+            if base.is_empty() {
+                format!(
+                    "Solve every problem shown in the image(s). Show all steps and use LaTeX for mathematics ($inline$ and $$display$$).{hint}"
+                )
+            } else {
+                format!("{base}{hint}")
+            }
+        };
+        if !imgs.is_empty() {
+            out.push(json!({
+                "role": m.role,
+                "content": content_for_api,
+                "images": imgs,
+            }));
+        } else {
+            out.push(json!({"role": m.role, "content": content_for_api}));
+        }
     }
     out
 }
@@ -80,7 +124,7 @@ pub async fn run_assistant_turn(
     };
     match res {
         Ok(full) => {
-            if let Err(e) = threads::insert_message(conn, &thread_id, "assistant", &full) {
+            if let Err(e) = threads::insert_message(conn, &thread_id, "assistant", &full, None) {
                 let _ = app.emit(
                     "ollama-error",
                     json!({ "thread_id": thread_id, "message": e.to_string() }),

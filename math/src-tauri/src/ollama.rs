@@ -82,8 +82,9 @@ mod tests {
         );
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr: SocketAddr = listener.local_addr().unwrap();
-        let server = axum::serve(listener, app);
-        let _jh = tokio::spawn(server);
+        let _jh = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
         let client = Client::new();
         let mut chunks = Vec::new();

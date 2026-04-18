@@ -1,8 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { MessageDto } from "../types";
+import type { ImageAttachmentDto, MessageDto } from "../types";
 import { SafeMathMessage } from "./SafeMathMessage";
+
+const MAX_ATTACHMENTS = 4;
+
+type PendingImage = { data: string; mimeType: string };
+
+function fileToRawBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const s = r.result as string;
+      const i = s.indexOf("base64,");
+      resolve(i >= 0 ? s.slice(i + "base64,".length) : s);
+    };
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+}
 
 type Props = {
   threadId: string;
@@ -21,9 +38,11 @@ export function ChatView({
 }: Props) {
   const [messages, setMessages] = useState<MessageDto[]>([]);
   const [input, setInput] = useState("");
+  const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [partial, setPartial] = useState("");
   const partialRef = useRef("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(async () => {
     const msgs = await invoke<MessageDto[]>("get_messages", {
@@ -76,16 +95,35 @@ export function ChatView({
     };
   }, [threadId, reload, onError, onThreadUpdated]);
 
+  const addImageFile = useCallback(async (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    try {
+      const data = await fileToRawBase64(file);
+      setPendingImages((prev) =>
+        [...prev, { data, mimeType: file.type }].slice(0, MAX_ATTACHMENTS),
+      );
+    } catch (e) {
+      onError(String(e));
+    }
+  }, [onError]);
+
   const send = async () => {
     const text = input.trim();
-    if (!text || streaming) return;
+    if ((!text && pendingImages.length === 0) || streaming) return;
     setInput("");
+    const imagesPayload = pendingImages.length > 0 ? pendingImages : null;
+    setPendingImages([]);
     partialRef.current = "";
     setPartial("");
     setStreaming(true);
     try {
       if (messages.filter((m) => m.role === "user").length === 0) {
-        const title = text.length > 48 ? `${text.slice(0, 45)}…` : text;
+        let title: string;
+        if (text.length > 0) {
+          title = text.length > 48 ? `${text.slice(0, 45)}…` : text;
+        } else {
+          title = "Image / photo question";
+        }
         await invoke("update_thread_meta", {
           threadId,
           title,
@@ -97,6 +135,7 @@ export function ChatView({
       await invoke("send_user_message", {
         threadId,
         content: text,
+        images: imagesPayload,
         topicContext: ctx,
       });
       if (ctx) onConsumeTopicContext();
@@ -109,6 +148,21 @@ export function ChatView({
 
   const showAssistant = streaming && partial.length > 0;
 
+  const renderMessageImages = (imgs: ImageAttachmentDto[] | null | undefined) => {
+    if (!imgs?.length) return null;
+    return (
+      <div className="message-images">
+        {imgs.map((im, i) => (
+          <img
+            key={`${i}-${im.data.slice(0, 12)}`}
+            src={`data:${im.mime};base64,${im.data}`}
+            alt="attachment"
+          />
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="main">
       <div className="chat-area">
@@ -116,7 +170,11 @@ export function ChatView({
           <div key={m.id} className={`message ${m.role}`}>
             <div className="message-role">{m.role}</div>
             <div className="message-body">
-              <SafeMathMessage content={m.content} />
+              {renderMessageImages(m.images)}
+              {m.content.trim().length > 0 && <SafeMathMessage content={m.content} />}
+              {m.content.trim().length === 0 && m.images?.length ? (
+                <p className="message-image-only-hint">(Photo — see reply below)</p>
+              ) : null}
             </div>
           </div>
         ))}
@@ -130,20 +188,89 @@ export function ChatView({
         )}
       </div>
       <div className="composer">
-        <textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask a calculus question… (Shift+Enter for newline)"
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-        />
-        <button type="button" disabled={streaming} onClick={() => void send()}>
-          Send
-        </button>
+        <div className="composer-stack">
+          {pendingImages.length > 0 && (
+            <>
+              <p className="vision-model-hint">
+                <strong>Vision model required:</strong> In Settings, set the Ollama model to one that supports images
+                (e.g. <code>llava</code>, <code>llama3.2-vision</code>) and run{" "}
+                <code>ollama pull &lt;model&gt;</code>. Text-only models (default <code>llama3.2</code>) cannot see
+                screenshots.
+              </p>
+              <div className="pending-images">
+                {pendingImages.map((p, i) => (
+                  <div key={i} className="pending-image-tile">
+                    <img src={`data:${p.mimeType};base64,${p.data}`} alt="" />
+                    <button
+                      type="button"
+                      className="pending-image-remove"
+                      aria-label="Remove image"
+                      onClick={() =>
+                        setPendingImages((prev) => prev.filter((_, j) => j !== i))
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask a calculus question… Paste or attach a screenshot. Shift+Enter for newline."
+            onPaste={(e) => {
+              const items = e.clipboardData?.items;
+              if (!items) return;
+              for (const item of items) {
+                if (item.kind === "file" && item.type.startsWith("image/")) {
+                  e.preventDefault();
+                  const f = item.getAsFile();
+                  if (f) void addImageFile(f);
+                }
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+          />
+          <div className="composer-actions">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="visually-hidden"
+              onChange={(e) => {
+                const files = e.target.files;
+                if (!files?.length) return;
+                for (const f of files) void addImageFile(f);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              className="attach-btn"
+              disabled={streaming || pendingImages.length >= MAX_ATTACHMENTS}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Attach image
+            </button>
+            <button
+              type="button"
+              disabled={
+                streaming || (input.trim().length === 0 && pendingImages.length === 0)
+              }
+              onClick={() => void send()}
+            >
+              Send
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
