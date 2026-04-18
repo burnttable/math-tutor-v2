@@ -22,8 +22,14 @@ function fileToRawBase64(file: File): Promise<string> {
   });
 }
 
+type AppTab = "chat" | "topics" | "settings";
+
 type Props = {
   threadId: string;
+  /** Refetch saved Ollama model when this changes (e.g. user returns from Settings). */
+  appTab: AppTab;
+  /** Incremented in App after Settings > Save. */
+  settingsBump: number;
   topicContext: string | null;
   onConsumeTopicContext: () => void;
   onError: (msg: string) => void;
@@ -32,6 +38,8 @@ type Props = {
 
 export function ChatView({
   threadId,
+  appTab,
+  settingsBump,
   topicContext,
   onConsumeTopicContext,
   onError,
@@ -66,7 +74,7 @@ export function ChatView({
         setOllamaModelName("");
       }
     })();
-  }, [threadId, pendingImages.length]);
+  }, [threadId, pendingImages.length, appTab, settingsBump]);
 
   useEffect(() => {
     const un: UnlistenFn[] = [];
@@ -206,11 +214,12 @@ export function ChatView({
             <>
               {!looksLikeVisionOllamaModel(ollamaModelName) && (
                 <p className="vision-model-hint">
-                  <strong>Pick the vision model in Settings:</strong> <code>ollama pull llava</code> (or similar) only
-                  downloads it. Open <strong>Settings</strong>, set <strong>Model name</strong> to that exact tag (e.g.{" "}
-                  <code>llava</code>, <code>llama3.2-vision</code>), click <strong>Save</strong>, then return here. The
-                  app keeps using <code>llama3.2</code> until you change this field — text-only models cannot see
-                  screenshots.
+                  <strong>Vision model required for photos.</strong> This app is currently set to use{" "}
+                  <code>{ollamaModelName.trim() || "(no model name saved)"}</code> — that name does not look like a
+                  vision model. Open <strong>Settings</strong>, set <strong>Model name</strong> to a vision tag from{" "}
+                  <code>ollama list</code> (e.g. <code>llava</code>, <code>llama3.2-vision</code>), click{" "}
+                  <strong>Save</strong>, then come back to <strong>Chat</strong> so the banner refreshes.{" "}
+                  <code>ollama pull …</code> only downloads; it does not change the saved name by itself.
                 </p>
               )}
               {looksLikeVisionOllamaModel(ollamaModelName) && (

@@ -4,6 +4,7 @@ import { looksLikeVisionOllamaModel } from "./ollamaVisionModel";
 describe("looksLikeVisionOllamaModel", () => {
   it("detects common vision tags", () => {
     expect(looksLikeVisionOllamaModel("llava")).toBe(true);
+    expect(looksLikeVisionOllamaModel("llava:latest")).toBe(true);
     expect(looksLikeVisionOllamaModel("llama3.2-vision")).toBe(true);
     expect(looksLikeVisionOllamaModel("moondream")).toBe(true);
   });

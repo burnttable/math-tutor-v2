@@ -70,6 +70,7 @@ pub fn set_settings(
         validate_ollama_url(u)?;
     }
     if let Some(u) = ollama_base_url {
+        let u = u.trim().to_string();
         conn.execute(
             "INSERT INTO settings (key, value) VALUES ('ollama_base_url', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             params![u],
@@ -77,6 +78,7 @@ pub fn set_settings(
         .map_err(|e| e.to_string())?;
     }
     if let Some(m) = ollama_model {
+        let m = m.trim().to_string();
         conn.execute(
             "INSERT INTO settings (key, value) VALUES ('ollama_model', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             params![m],

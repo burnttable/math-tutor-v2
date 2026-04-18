@@ -19,6 +19,8 @@ function App() {
     threadId: string;
     ctx: string;
   } | null>(null);
+  /** Bumped after Settings > Save so ChatView refetches Ollama model (covers edge cases without remount). */
+  const [settingsBump, setSettingsBump] = useState(0);
 
   const refreshThreads = useCallback(async () => {
     try {
@@ -153,6 +155,8 @@ function App() {
         {tab === "chat" && activeId && (
           <ChatView
             threadId={activeId}
+            appTab={tab}
+            settingsBump={settingsBump}
             topicContext={
               pendingTopic?.threadId === activeId ? pendingTopic.ctx : null
             }
@@ -171,6 +175,7 @@ function App() {
           <SettingsView
             onError={(m) => setError(m)}
             onChatsCleared={() => void refreshThreads()}
+            onSettingsSaved={() => setSettingsBump((n) => n + 1)}
           />
         )}
       </div>

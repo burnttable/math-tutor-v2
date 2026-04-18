@@ -7,9 +7,11 @@ type Props = {
   onError: (msg: string) => void;
   /** Called after all conversations are wiped so the sidebar can refresh. */
   onChatsCleared?: () => void;
+  /** Called after Ollama settings save so Chat can refetch the model name. */
+  onSettingsSaved?: () => void;
 };
 
-export function SettingsView({ onError, onChatsCleared }: Props) {
+export function SettingsView({ onError, onChatsCleared, onSettingsSaved }: Props) {
   const [s, setS] = useState<SettingsDto | null>(null);
   const [url, setUrl] = useState("");
   const [model, setModel] = useState("");
@@ -36,6 +38,7 @@ export function SettingsView({ onError, onChatsCleared }: Props) {
         ollamaModel: model,
       });
       setSaved(true);
+      onSettingsSaved?.();
     } catch (e) {
       onError(String(e));
     }
