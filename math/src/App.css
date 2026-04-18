@@ -402,6 +402,41 @@ body {
   cursor: not-allowed;
 }
 
+.clear-chat-btn {
+  margin-right: auto;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #484f58;
+  background: transparent;
+  color: #8b949e;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.clear-chat-btn:hover:not(:disabled) {
+  color: #e8eaed;
+  border-color: #8b949e;
+}
+
+.clear-chat-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.danger-btn {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #da3633;
+  background: #21262d;
+  color: #f85149;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.danger-btn:hover {
+  background: #3d1f1f;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

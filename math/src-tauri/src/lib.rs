@@ -111,6 +111,16 @@ fn update_thread_meta(
 }
 
 #[tauri::command]
+fn clear_thread_messages(state: State<DbState>, thread_id: String) -> Result<(), String> {
+    with_conn(&state, |c| threads::clear_thread_messages(c, &thread_id))
+}
+
+#[tauri::command]
+fn clear_all_chat_history(state: State<DbState>) -> Result<threads::ThreadDto, String> {
+    with_conn(&state, |c| threads::clear_all_chat_history(c))
+}
+
+#[tauri::command]
 fn get_settings(state: State<DbState>) -> Result<settings::SettingsDto, String> {
     with_conn(&state, |c| settings::get_settings(c))
 }
@@ -227,6 +237,8 @@ pub fn run() {
             create_thread,
             get_messages,
             update_thread_meta,
+            clear_thread_messages,
+            clear_all_chat_history,
             get_settings,
             set_settings,
             get_curriculum,

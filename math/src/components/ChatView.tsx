@@ -261,6 +261,31 @@ export function ChatView({
             }}
           />
           <div className="composer-actions">
+            <button
+              type="button"
+              className="clear-chat-btn"
+              disabled={streaming}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    "Remove all messages in this chat? The thread stays open with a fresh title.",
+                  )
+                ) {
+                  return;
+                }
+                void (async () => {
+                  try {
+                    await invoke("clear_thread_messages", { threadId });
+                    await reload();
+                    onThreadUpdated();
+                  } catch (e) {
+                    onError(String(e));
+                  }
+                })();
+              }}
+            >
+              Clear this chat
+            </button>
             <input
               ref={fileInputRef}
               type="file"

@@ -24,6 +24,10 @@ function App() {
     try {
       const list = await invoke<ThreadDto[]>("list_threads");
       setThreads(list);
+      setPendingTopic((p) => {
+        if (!p) return null;
+        return list.some((t) => t.id === p.threadId) ? p : null;
+      });
       setActiveId((prev) => {
         if (prev && list.some((t) => t.id === prev)) return prev;
         return list[0]?.id ?? null;
@@ -163,7 +167,12 @@ function App() {
             onError={(m) => setError(m)}
           />
         )}
-        {tab === "settings" && <SettingsView onError={(m) => setError(m)} />}
+        {tab === "settings" && (
+          <SettingsView
+            onError={(m) => setError(m)}
+            onChatsCleared={() => void refreshThreads()}
+          />
+        )}
       </div>
     </div>
   );

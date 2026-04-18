@@ -183,6 +183,26 @@ pub fn update_thread_meta(
     Ok(())
 }
 
+/// Deletes all messages in a thread; keeps the thread and resets its title.
+pub fn clear_thread_messages(conn: &Connection, thread_id: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "DELETE FROM messages WHERE thread_id = ?1",
+        params![thread_id],
+    )?;
+    let now = Utc::now().to_rfc3339();
+    conn.execute(
+        "UPDATE threads SET title = 'New chat', updated_at = ?1 WHERE id = ?2",
+        params![&now, thread_id],
+    )?;
+    Ok(())
+}
+
+/// Deletes every thread (messages cascade), then creates one empty thread.
+pub fn clear_all_chat_history(conn: &Connection) -> rusqlite::Result<ThreadDto> {
+    conn.execute("DELETE FROM threads", [])?;
+    create_thread(conn, None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,5 +218,32 @@ mod tests {
         let msgs = get_messages(&conn, &t.id).unwrap();
         assert_eq!(msgs.len(), 1);
         assert_eq!(msgs[0].content, "hello");
+    }
+
+    #[test]
+    fn clear_thread_messages_empties_chat() {
+        let dir = tempdir().unwrap();
+        let conn = db::init_db(&dir.path().join("d2.db")).unwrap();
+        let t = create_thread(&conn, Some("Old title".into())).unwrap();
+        insert_message(&conn, &t.id, "user", "hello", None).unwrap();
+        clear_thread_messages(&conn, &t.id).unwrap();
+        assert!(get_messages(&conn, &t.id).unwrap().is_empty());
+        let list = list_threads(&conn).unwrap();
+        let row = list.iter().find(|x| x.id == t.id).unwrap();
+        assert_eq!(row.title, "New chat");
+    }
+
+    #[test]
+    fn clear_all_chat_history_leaves_one_thread() {
+        let dir = tempdir().unwrap();
+        let conn = db::init_db(&dir.path().join("d3.db")).unwrap();
+        let _ = create_thread(&conn, Some("a".into())).unwrap();
+        let _ = create_thread(&conn, Some("b".into())).unwrap();
+        assert!(list_threads(&conn).unwrap().len() >= 2);
+        let fresh = clear_all_chat_history(&conn).unwrap();
+        let list = list_threads(&conn).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].id, fresh.id);
+        assert!(get_messages(&conn, &fresh.id).unwrap().is_empty());
     }
 }

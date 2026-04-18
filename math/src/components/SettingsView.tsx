@@ -5,9 +5,11 @@ import type { SettingsDto } from "../types";
 
 type Props = {
   onError: (msg: string) => void;
+  /** Called after all conversations are wiped so the sidebar can refresh. */
+  onChatsCleared?: () => void;
 };
 
-export function SettingsView({ onError }: Props) {
+export function SettingsView({ onError, onChatsCleared }: Props) {
   const [s, setS] = useState<SettingsDto | null>(null);
   const [url, setUrl] = useState("");
   const [model, setModel] = useState("");
@@ -34,6 +36,22 @@ export function SettingsView({ onError }: Props) {
         ollamaModel: model,
       });
       setSaved(true);
+    } catch (e) {
+      onError(String(e));
+    }
+  };
+
+  const clearAllChats = async () => {
+    if (
+      !window.confirm(
+        "Delete every conversation and all messages? This cannot be undone. One empty chat will remain.",
+      )
+    ) {
+      return;
+    }
+    try {
+      await invoke("clear_all_chat_history");
+      onChatsCleared?.();
     } catch (e) {
       onError(String(e));
     }
@@ -106,6 +124,15 @@ export function SettingsView({ onError }: Props) {
           <span style={{ marginLeft: "1rem", color: "#3fb950" }}>Saved.</span>
         )}
       </form>
+      <hr style={{ borderColor: "#30363d", margin: "2rem 0" }} />
+      <h3>Chat history</h3>
+      <p style={{ color: "#8b949e", maxWidth: "36rem", marginTop: 0 }}>
+        To clear only the chat you are viewing, use <strong>Clear this chat</strong> on the Chat tab.
+        Use the button below to remove <strong>all</strong> threads at once.
+      </p>
+      <button type="button" className="danger-btn" onClick={() => void clearAllChats()}>
+        Clear all conversations…
+      </button>
       <hr style={{ borderColor: "#30363d", margin: "2rem 0" }} />
       <h3>Backup</h3>
       <button type="button" className="new-thread-btn" onClick={() => void exportZip()}>
