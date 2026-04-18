@@ -130,6 +130,10 @@ from a photo or screenshot. This requires BOTH of the following.
 A) Use a vision-capable model in Settings
   - Default text models (e.g. llama3.2 without "-vision") do NOT see images.
     They may reply as if no picture was sent ("paste the image", etc.).
+  - "ollama pull llava" (or similar) only DOWNLOADS the model. You must still
+    open the app > Settings > Model name, type the same tag (e.g. llava), click
+    Save. Until you change that field, the app keeps using whatever was set
+    before (often llama3.2).
   - Pull and select a vision model, for example:
       ollama pull llava
       ollama pull llama3.2-vision

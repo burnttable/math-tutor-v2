@@ -325,6 +325,22 @@ body {
   color: #f0d060;
 }
 
+.vision-model-ok {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #7ee787;
+  background: #12261a;
+  border: 1px solid #238636;
+  border-radius: 6px;
+}
+
+.vision-model-ok code {
+  font-size: 0.88em;
+  color: #aff5b4;
+}
+
 .pending-images {
   display: flex;
   flex-wrap: wrap;

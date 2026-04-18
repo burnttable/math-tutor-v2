@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ImageAttachmentDto, MessageDto } from "../types";
+import type { ImageAttachmentDto, MessageDto, SettingsDto } from "../types";
+import { looksLikeVisionOllamaModel } from "../utils/ollamaVisionModel";
 import { SafeMathMessage } from "./SafeMathMessage";
 
 const MAX_ATTACHMENTS = 4;
@@ -39,6 +40,7 @@ export function ChatView({
   const [messages, setMessages] = useState<MessageDto[]>([]);
   const [input, setInput] = useState("");
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
+  const [ollamaModelName, setOllamaModelName] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [partial, setPartial] = useState("");
   const partialRef = useRef("");
@@ -54,6 +56,17 @@ export function ChatView({
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const s = await invoke<SettingsDto>("get_settings");
+        setOllamaModelName(s.ollama_model ?? "");
+      } catch {
+        setOllamaModelName("");
+      }
+    })();
+  }, [threadId, pendingImages.length]);
 
   useEffect(() => {
     const un: UnlistenFn[] = [];
@@ -191,12 +204,21 @@ export function ChatView({
         <div className="composer-stack">
           {pendingImages.length > 0 && (
             <>
-              <p className="vision-model-hint">
-                <strong>Vision model required:</strong> In Settings, set the Ollama model to one that supports images
-                (e.g. <code>llava</code>, <code>llama3.2-vision</code>) and run{" "}
-                <code>ollama pull &lt;model&gt;</code>. Text-only models (default <code>llama3.2</code>) cannot see
-                screenshots.
-              </p>
+              {!looksLikeVisionOllamaModel(ollamaModelName) && (
+                <p className="vision-model-hint">
+                  <strong>Pick the vision model in Settings:</strong> <code>ollama pull llava</code> (or similar) only
+                  downloads it. Open <strong>Settings</strong>, set <strong>Model name</strong> to that exact tag (e.g.{" "}
+                  <code>llava</code>, <code>llama3.2-vision</code>), click <strong>Save</strong>, then return here. The
+                  app keeps using <code>llama3.2</code> until you change this field — text-only models cannot see
+                  screenshots.
+                </p>
+              )}
+              {looksLikeVisionOllamaModel(ollamaModelName) && (
+                <p className="vision-model-ok">
+                  Model <code>{ollamaModelName.trim() || "(unset)"}</code> looks vision-capable. If replies still ignore
+                  the image, confirm the name matches <code>ollama list</code> and Ollama is running.
+                </p>
+              )}
               <div className="pending-images">
                 {pendingImages.map((p, i) => (
                   <div key={i} className="pending-image-tile">
