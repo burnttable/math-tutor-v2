@@ -6,12 +6,18 @@ export type ThreadDto = {
   updated_at: string;
 };
 
+export type ImageAttachmentDto = {
+  data: string;
+  mime: string;
+};
+
 export type MessageDto = {
   id: string;
   thread_id: string;
   role: string;
   content: string;
   created_at: string;
+  images?: ImageAttachmentDto[] | null;
 };
 
 export type SettingsDto = {

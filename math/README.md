@@ -9,7 +9,8 @@ Personal **Calculus 1–3** tutor: **chat-first** UI, **local Ollama** only, **S
 - **Visual Studio Build Tools** with **Desktop development with C++** (installs `link.exe` and the Windows SDK). This is required for Tauri on Windows; plain MinGW is not supported for this project.  
   - Download: [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) → enable workload **Desktop development with C++** → restart the terminal after install.  
 - [WebView2](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) (usually already present on Windows 10/11)  
-- [Ollama](https://ollama.com/) running locally with a chat model pulled (e.g. `ollama pull llama3.2`)
+- [Ollama](https://ollama.com/) running locally with a chat model pulled (e.g. `ollama pull llama3.2`).  
+  To **solve problems from photos or screenshots**, pick a **vision** model in Settings and pull it first (e.g. `ollama pull llava` or `ollama pull llama3.2-vision`).
 
 See also: [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/).
 

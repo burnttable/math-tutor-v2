@@ -86,7 +86,10 @@ export function SettingsView({ onError }: Props) {
           />
           <label htmlFor="ollama-model">Model name</label>
           <span className="field-hint">
-            Same name as in <code>ollama list</code> (e.g. <code>llama3.2</code>).
+            Same name as in <code>ollama list</code> (e.g. <code>llama3.2</code>). For{" "}
+            <strong>photo / screenshot</strong> questions, use a <strong>vision</strong> model
+            (e.g. <code>llava</code>, <code>llama3.2-vision</code>) — run{" "}
+            <code>ollama pull &lt;model&gt;</code> first.
           </span>
           <input
             id="ollama-model"

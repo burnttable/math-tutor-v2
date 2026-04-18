@@ -1,7 +1,22 @@
 use chrono::Utc;
 use rusqlite::{params, Connection};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+/// Incoming image from the UI (before validation).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ImageUpload {
+    pub data: String,
+    #[serde(rename = "mimeType")]
+    pub mime_type: String,
+}
+
+/// Stored on a message and returned to the UI.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ImageAttachment {
+    pub data: String,
+    pub mime: String,
+}
 
 #[derive(Debug, Serialize)]
 pub struct ThreadDto {
@@ -19,6 +34,8 @@ pub struct MessageDto {
     pub role: String,
     pub content: String,
     pub created_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub images: Option<Vec<ImageAttachment>>,
 }
 
 pub fn list_threads(conn: &Connection) -> rusqlite::Result<Vec<ThreadDto>> {
@@ -56,17 +73,43 @@ pub fn create_thread(conn: &Connection, title: Option<String>) -> rusqlite::Resu
     })
 }
 
+fn parse_message_images(metadata: Option<String>) -> Option<Vec<ImageAttachment>> {
+    let raw = metadata?.trim().to_string();
+    if raw.is_empty() {
+        return None;
+    }
+    let v: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    let arr = v.get("images")?.as_array()?;
+    let mut out = Vec::new();
+    for item in arr {
+        let data = item.get("data")?.as_str()?.to_string();
+        let mime = item
+            .get("mime")
+            .and_then(|x| x.as_str())
+            .unwrap_or("image/png")
+            .to_string();
+        out.push(ImageAttachment { data, mime });
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(out)
+    }
+}
+
 pub fn get_messages(conn: &Connection, thread_id: &str) -> rusqlite::Result<Vec<MessageDto>> {
     let mut stmt = conn.prepare(
-        "SELECT id, thread_id, role, content, created_at FROM messages WHERE thread_id = ?1 ORDER BY created_at ASC",
+        "SELECT id, thread_id, role, content, created_at, metadata FROM messages WHERE thread_id = ?1 ORDER BY created_at ASC",
     )?;
     let rows = stmt.query_map(params![thread_id], |r| {
+        let metadata: Option<String> = r.get(5)?;
         Ok(MessageDto {
             id: r.get(0)?,
             thread_id: r.get(1)?,
             role: r.get(2)?,
             content: r.get(3)?,
             created_at: r.get(4)?,
+            images: parse_message_images(metadata),
         })
     })?;
     rows.collect()
@@ -77,12 +120,17 @@ pub fn insert_message(
     thread_id: &str,
     role: &str,
     content: &str,
+    images: Option<Vec<ImageAttachment>>,
 ) -> rusqlite::Result<MessageDto> {
     let id = Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
+    let metadata: Option<String> = match &images {
+        Some(imgs) if !imgs.is_empty() => Some(serde_json::json!({ "images": imgs }).to_string()),
+        _ => None,
+    };
     conn.execute(
-        "INSERT INTO messages (id, thread_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)",
-        params![&id, thread_id, role, content, &now],
+        "INSERT INTO messages (id, thread_id, role, content, created_at, metadata) VALUES (?, ?, ?, ?, ?, ?)",
+        params![&id, thread_id, role, content, &now, metadata],
     )?;
     let now_thread = Utc::now().to_rfc3339();
     conn.execute(
@@ -95,6 +143,7 @@ pub fn insert_message(
         role: role.to_string(),
         content: content.to_string(),
         created_at: now,
+        images: images.filter(|v| !v.is_empty()),
     })
 }
 
@@ -145,7 +194,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let conn = db::init_db(&dir.path().join("d.db")).unwrap();
         let t = create_thread(&conn, None).unwrap();
-        insert_message(&conn, &t.id, "user", "hello").unwrap();
+        insert_message(&conn, &t.id, "user", "hello", None).unwrap();
         let msgs = get_messages(&conn, &t.id).unwrap();
         assert_eq!(msgs.len(), 1);
         assert_eq!(msgs[0].content, "hello");
