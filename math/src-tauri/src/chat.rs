@@ -22,6 +22,7 @@ pub fn build_ollama_messages(
         system.push_str(
             "\n\n[Multimodal — required]\n\
 Some user turns include image(s) in the API `images` field (base64). If your model supports vision, you MUST read those images and work from what is visible.\n\
+Smaller vision models often misread dense or handwritten calculus: always start your answer with a short section titled \"Problem read from the image\" where you copy the visible text and equations into LaTeX line by line, then solve from that transcription.\n\
 Do not say no image was attached, and do not ask the user to paste or describe the image, unless the images are clearly missing or unreadable.\n\
 If you truly cannot access images (text-only model), say briefly that the user should switch to a vision-capable model in Settings (e.g. llava, llama3.2-vision) and pull it with ollama.",
         );
@@ -48,12 +49,12 @@ If you truly cannot access images (text-only model), say briefly that the user s
         } else {
             let n = imgs.len();
             let hint = format!(
-                "\n\n[The app attached {n} image(s) with this message via the chat API. Read them and solve what you see.]"
+                "\n\n[The app attached {n} image(s) via the chat API. Start with a \"Problem read from the image\" section (LaTeX), then solve with full steps.]"
             );
             let base = m.content.trim();
             if base.is_empty() {
                 format!(
-                    "Solve every problem shown in the image(s). Show all steps and use LaTeX for mathematics ($inline$ and $$display$$).{hint}"
+                    "Use the image(s). First transcribe every visible problem and equation into LaTeX under the heading \"Problem read from the image\". Then solve completely with LaTeX ($inline$ and $$display$$).{hint}"
                 )
             } else {
                 format!("{base}{hint}")

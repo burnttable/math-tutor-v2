@@ -151,6 +151,14 @@ Limits (enforced by the app)
   - Up to 4 images per message; each decoded image at most about 4 MiB.
   - Supported types: image/* (e.g. PNG, JPEG) as reported by the browser/file.
 
+C) If the tutor misreads the photo (common with small LLaVA)
+  - Use a larger tag if your PC can handle it, e.g.  ollama pull llava:13b  then set
+    Settings model name to match "ollama list".
+  - Crop the screenshot so mostly the problem is visible; avoid tiny text or
+    heavy JPEG blur. Prefer sharp PNG screenshots when possible.
+  - The app prompt asks the model to transcribe the image into LaTeX before
+    solving; restart the app after updates so the latest prompt is used.
+
 If LaTeX looks wrong in the reply
   - The model should wrap display math in $$...$$. The app also normalizes some
     bare \begin{align*} blocks for KaTeX; prefer \begin{aligned} inside $$ when
