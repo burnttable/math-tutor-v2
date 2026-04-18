@@ -139,6 +139,15 @@ A) Use a vision-capable model in Settings
       ollama pull llama3.2-vision
     Then in the app: Settings > Model name = exactly the name from "ollama list"
     (e.g. llava, llama3.2-vision).
+  - For photo / screenshot problems, use a Qwen vision (VL) model when your PC
+    can run it—they often read equations and handwriting more reliably than
+    small LLaVA. Search Ollama for current tags, then pull one and set Settings
+    to match "ollama list", for example:
+      ollama pull qwen2.5vl
+    or (depending on what Ollama offers on your version):
+      ollama pull qwen2-vl
+    If pull fails, browse https://ollama.com/search?q=qwen&c=vision and use the
+    exact model name from the library page (then "ollama pull <name>").
   - Ollama API reference for images:
     https://docs.ollama.com/capabilities/vision
 
@@ -152,8 +161,9 @@ Limits (enforced by the app)
   - Supported types: image/* (e.g. PNG, JPEG) as reported by the browser/file.
 
 C) If the tutor misreads the photo (common with small LLaVA)
-  - Use a larger tag if your PC can handle it, e.g.  ollama pull llava:13b  then set
-    Settings model name to match "ollama list".
+  - Prefer switching to a Qwen VL model (see list above) or a larger LLaVA, e.g.
+      ollama pull llava:13b
+    then set Settings model name to match "ollama list".
   - Crop the screenshot so mostly the problem is visible; avoid tiny text or
     heavy JPEG blur. Prefer sharp PNG screenshots when possible.
   - The app prompt asks the model to transcribe the image into LaTeX before
